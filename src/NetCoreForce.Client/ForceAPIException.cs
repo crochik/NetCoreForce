@@ -19,6 +19,13 @@ namespace NetCoreForce.Client
         /// </summary>
         public List<string> ObjectUrls { get; set; }
 
+        /// <summary>
+        /// Raw response body of a failed request (cut to <see cref="MaxResponseContentLength"/> characters), if any.
+        /// </summary>
+        public string ResponseContent { get; set; }
+
+        public const int MaxResponseContentLength = 4096;
+
         public ForceApiException(string message)
             : this(message, new List<ErrorResponse>(), new HttpStatusCode())
         {
@@ -30,7 +37,7 @@ namespace NetCoreForce.Client
         }
 
         public ForceApiException(string message, ErrorResponse error, HttpStatusCode httpStatusCode)
-            : this(message, new List<ErrorResponse>() { error }, new HttpStatusCode())
+            : this(message, new List<ErrorResponse>() { error }, httpStatusCode)
         {
         }
 
@@ -39,6 +46,20 @@ namespace NetCoreForce.Client
         {
             Errors = errors;
             HttpStatusCode = httpStatusCode;
+        }
+
+        public ForceApiException(string message, List<ErrorResponse> errors, HttpStatusCode httpStatusCode, string responseContent, Exception innerException)
+            : base(message, innerException)
+        {
+            Errors = errors;
+            HttpStatusCode = httpStatusCode;
+            ResponseContent = Truncate(responseContent);
+        }
+
+        internal static string Truncate(string content)
+        {
+            if (content == null || content.Length <= MaxResponseContentLength) return content;
+            return content.Substring(0, MaxResponseContentLength) + "...";
         }
     }
 }

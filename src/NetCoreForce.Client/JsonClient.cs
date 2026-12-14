@@ -195,9 +195,10 @@ namespace NetCoreForce.Client
 
             if (responseMessage.Content != null)
             {
+                string responseContent = null;
                 try
                 {
-                    string responseContent = await responseMessage.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    responseContent = await responseMessage.Content.ReadAsStringAsync().ConfigureAwait(false);
 
                     if (responseMessage.IsSuccessStatusCode)
                     {
@@ -251,19 +252,24 @@ namespace NetCoreForce.Client
                         }
                         catch (Exception ex)
                         {
-                            msg += string.Format(" Unable to parse error details: {0}" + ex.Message);
+                            msg += " Unable to parse error details: " + ex.Message;
                         }
 
-                        throw new ForceApiException(msg, errors, responseMessage.StatusCode);
+                        throw new ForceApiException(msg, errors, responseMessage.StatusCode, responseContent, null);
                     }
                 }
-                catch (ForceApiException ex)
+                catch (ForceApiException)
                 {
-                    throw ex;
+                    throw;
                 }
                 catch (Exception ex)
                 {
-                    throw new ForceApiException(string.Format("Error parsing response content: {0}", ex.Message));
+                    throw new ForceApiException(
+                        string.Format("Error parsing response content (status {0}): {1}", (int)responseMessage.StatusCode, ex.Message),
+                        new List<ErrorResponse>(),
+                        responseMessage.StatusCode,
+                        responseContent,
+                        ex);
                 }
             }
 
